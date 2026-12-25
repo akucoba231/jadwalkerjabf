@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+    <meta property="og:title" content="Jadwal Kerja Blown Film" />
+    <meta property="og:image" content="https://raw.githubusercontent.com/akucoba231/jadwalkerja/refs/heads/main/schedule-svgrepo-com.png" />
+    <meta name="description" content="Aplikasi jadwal kerja shift Blown Film versi 2.1 (bulanan, tahunan, libur bawaan/manual, catatan lembur & ekspor Excel/PDF)" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Jadwal Kerja Blown Film v2</title>
+    <link href="bg.jpg" rel="preload" as="image" />
+    <link href="styles.css" rel="stylesheet" type="text/css" />
+
+    <!-- Library CDN untuk Excel (SheetJS) & PDF (jsPDF + AutoTable) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+    <script defer src="libur.js"></script>
+    <script defer src="main.js"></script>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Header & Navigasi SPA -->
+      <header class="card app-header">
+        <div class="header-top">
+          <div>
+            <h1>Jadwal Kerja Blown Film</h1>
+            <p class="subtitle">Siklus Shift 4 Regu (A, B, C, D)</p>
+          </div>
+          <button type="button" class="btn btn-outline" id="btnBukaLibur">
+            Kelola Libur <span class="badge" id="badgeJumlahLibur">0</span>
+          </button>
+        </div>
+
+        <nav class="spa-nav" aria-label="Navigasi Halaman">
+          <button type="button" class="nav-tab active" data-view="bulanan">Jadwal Bulanan</button>
+          <button type="button" class="nav-tab" data-view="tahunan">Jadwal 1 Tahun</button>
+          <button type="button" class="nav-tab" data-view="lembur">Catatan Lembur</button>
+        </nav>
+      </header>
+
+      <!-- ================= VIEW 1: JADWAL BULANAN ================= -->
+      <main id="view-bulanan" class="spa-view active">
+        <!-- Bagian Atas: Cari Tanggal -->
+        <section class="card search-section">
+          <div class="section-head">
+            <h2>Cari Tanggal</h2>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnCariHariIni">Hari Ini</button>
+          </div>
+
+          <div class="search-controls">
+            <input id="inputCariTanggal" type="date" aria-label="Pilih tanggal" />
+            <button type="button" class="btn btn-primary" id="btnLompatBulan">Lihat di Tabel Bulan</button>
+          </div>
+
+          <div id="hasilCariTanggal" class="search-result"></div>
+        </section>
+
+        <!-- Bagian Bawah: Jadwal per Bulan -->
+        <section class="card month-section">
+          <div class="month-toolbar">
+            <button type="button" class="btn btn-icon" id="btnPrevBulan" aria-label="Bulan sebelumnya">&#8249;</button>
+
+            <div class="month-picker">
+              <select id="selectBulan" aria-label="Pilih bulan"></select>
+              <input id="inputTahunBulanan" type="number" min="2000" max="2100" aria-label="Pilih tahun" />
+            </div>
+
+            <button type="button" class="btn btn-icon" id="btnNextBulan" aria-label="Bulan berikutnya">&#8250;</button>
+          </div>
+
+          <div class="sub-toolbar">
+            <div class="regu-filter" id="filterReguBulanan" role="group" aria-label="Sorot Regu">
+              <span class="filter-label">Sorot:</span>
+              <button type="button" class="chip active" data-regu="ALL">Semua</button>
+              <button type="button" class="chip chip-A" data-regu="A">A</button>
+              <button type="button" class="chip chip-B" data-regu="B">B</button>
+              <button type="button" class="chip chip-C" data-regu="C">C</button>
+              <button type="button" class="chip chip-D" data-regu="D">D</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnBulanIni">Bulan Ini</button>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="jadwal-table" id="tabelBulanan">
+              <thead>
+                <tr>
+                  <th>Tgl</th>
+                  <th>Hari</th>
+                  <th>Shift 1</th>
+                  <th>Shift 2</th>
+                  <th>Shift 3</th>
+                  <th>Libur</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyBulanan"></tbody>
+            </table>
+          </div>
+
+          <div class="holiday-box" id="hariLiburBulanan"></div>
+        </section>
+      </main>
+
+      <!-- ================= VIEW 2: JADWAL 1 TAHUN PENUH ================= -->
+      <section id="view-tahunan" class="spa-view">
+        <div class="card annual-controls-card">
+          <div class="section-head">
+            <h2>Jadwal Kerja 1 Tahun Penuh</h2>
+          </div>
+
+          <div class="annual-toolbar">
+            <div class="year-stepper">
+              <button type="button" class="btn btn-icon" id="btnPrevTahun" aria-label="Tahun sebelumnya">&#8249;</button>
+              <input id="inputTahunTahunan" type="number" min="2000" max="2100" aria-label="Tahun jadwal" />
+              <button type="button" class="btn btn-icon" id="btnNextTahun" aria-label="Tahun berikutnya">&#8250;</button>
+            </div>
+
+            <div class="export-actions">
+              <button type="button" class="btn btn-success" id="btnExportXlsx">Export Excel (.xlsx)</button>
+              <button type="button" class="btn btn-danger" id="btnExportPdf">Export PDF</button>
+            </div>
+          </div>
+
+          <!-- Animasi Loading Render Tahunan -->
+          <div id="loadingTahunan" class="loading-box hidden" aria-live="polite">
+            <div class="spinner"></div>
+            <p id="loadingText">Memuat jadwal tahunan...</p>
+            <div class="progress-track">
+              <div class="progress-bar" id="loadingBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="containerTahunan" class="annual-grid"></div>
+      </section>
+
+      <!-- ================= VIEW 3: CATATAN LEMBUR ================= -->
+      <section id="view-lembur" class="spa-view">
+        <!-- Form Tambah / Edit Catatan Lembur -->
+        <div class="card">
+          <div class="section-head">
+            <h2>Catat Lembur</h2>
+            <span class="hint">Tersimpan otomatis di browser (localStorage)</span>
+          </div>
+
+          <form id="formLembur" class="lembur-form">
+            <input type="hidden" id="editLemburId" value="" />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inputLemburTanggal">Tanggal</label>
+                <input type="date" id="inputLemburTanggal" required />
+              </div>
+              <div class="form-group">
+                <label for="inputLemburDurasi">Durasi (Jam)</label>
+                <input type="number" id="inputLemburDurasi" step="0.5" min="0.5" max="24" placeholder="Contoh: 2" required />
+              </div>
+              <div class="form-group">
+                <label for="selectLemburShift">Shift / Regu</label>
+                <select id="selectLemburShift">
+                  <option value="Shift 1">Shift 1</option>
+                  <option value="Shift 2">Shift 2</option>
+                  <option value="Shift 3">Shift 3</option>
+                  <option value="Hari Libur/Off">Hari Libur / Off</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group flex-2">
+                <label for="inputLemburKet">Keterangan / Pekerjaan</label>
+                <input type="text" id="inputLemburKet" placeholder="Contoh: Ganti mesin / lembur produksi" />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="btnSimpanLembur">Simpan Catatan</button>
+              <button type="button" class="btn btn-ghost hidden" id="btnBatalEditLembur">Batal Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Ringkasan & Daftar Catatan Lembur per Bulan -->
+        <div class="card">
+          <div class="month-toolbar">
+            <button type="button" class="btn btn-icon" id="btnPrevBulanLembur" aria-label="Bulan sebelumnya">&#8249;</button>
+
+            <div class="month-picker">
+              <select id="selectBulanLembur" aria-label="Pilih bulan lembur"></select>
+              <input id="inputTahunLembur" type="number" min="2000" max="2100" aria-label="Pilih tahun lembur" />
+            </div>
+
+            <button type="button" class="btn btn-icon" id="btnNextBulanLembur" aria-label="Bulan berikutnya">&#8250;</button>
+          </div>
+
+          <div class="lembur-summary">
+            <div class="summary-card">
+              <span class="summary-label">Total Hari/Catatan</span>
+              <strong id="totalCatatanLembur">0</strong>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Total Jam Lembur</span>
+              <strong id="totalJamLembur">0 jam</strong>
+            </div>
+          </div>
+
+          <div class="lembur-toolbar">
+            <button type="button" class="btn btn-sm btn-success" id="btnExportLemburXlsx">Export Rekap Excel (.xlsx)</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" id="btnHapusSemuaLembur">Hapus Semua Catatan</button>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="jadwal-table lembur-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Shift</th>
+                  <th>Jam</th>
+                  <th>Keterangan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyLembur"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <p>dibuat oleh <strong>Afzal A</strong></p>
+        <a
+          href="https://www.freepik.com/free-vector/blue-fluid-background-frame_14547779.htm#fromView=keyword&page=1&position=1&uuid=0977b8d4-b777-4bd0-b228-5264b81e50fc&new_detail=true&query=Background"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Image by rawpixel.com on Freepik
+        </a>
+      </footer>
+    </div>
+
+    <!-- ================= MODAL KELOLA HARI LIBUR ================= -->
+    <div id="modalLibur" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalLiburTitle">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 id="modalLiburTitle">Kelola Hari Libur</h3>
+          <button type="button" class="btn-close" id="btnTutupLibur" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Form Input Manual -->
+          <form id="formLibur" class="libur-form">
+            <input type="hidden" id="editTanggalAsli" value="" />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inputTanggalLibur">Tanggal</label>
+                <input type="date" id="inputTanggalLibur" required />
+              </div>
+              <div class="form-group flex-2">
+                <label for="inputKetLibur">Keterangan Hari Libur</label>
+                <input type="text" id="inputKetLibur" placeholder="Contoh: Cuti Bersama Pabrik" required />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="btnSimpanLibur">Simpan Libur</button>
+              <button type="button" class="btn btn-ghost hidden" id="btnBatalEdit">Batal Edit</button>
+            </div>
+          </form>
+
+          <!-- Import / Export Excel -->
+          <div class="excel-panel">
+            <div class="excel-head">
+              <strong>Import / Export Excel (.xlsx)</strong>
+              <span class="hint">Data manual akan digabung dengan <code>libur.js</code>. Format: <code>Tanggal</code> &amp; <code>Keterangan</code></span>
+            </div>
+
+            <div class="excel-mode">
+              <label>
+                <input type="radio" name="importMode" value="merge" checked />
+                Gabung / Update
+              </label>
+              <label>
+                <input type="radio" name="importMode" value="replace" />
+                Ganti Data Manual
+              </label>
+            </div>
+
+            <div class="excel-buttons">
+              <input type="file" id="inputImportLibur" accept=".xlsx,.xls,.csv" class="hidden" />
+              <button type="button" class="btn btn-sm btn-primary" id="btnTriggerImport">Import Excel</button>
+              <button type="button" class="btn btn-sm btn-success" id="btnExportLibur">Export Excel</button>
+              <button type="button" class="btn btn-sm btn-danger-outline" id="btnHapusSemuaLibur">Reset Data Manual</button>
+            </div>
+            <p id="statusExcel" class="status-msg"></p>
+          </div>
+
+          <!-- Daftar Libur Gabungan -->
+          <div class="libur-list-head">
+            <strong>Daftar Gabungan (<span id="jumlahLiburModal">0</span>)</strong>
+            <input type="search" id="cariLiburModal" placeholder="Cari tahun / nama..." />
+          </div>
+
+          <div class="libur-list" id="daftarLiburModal"></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
