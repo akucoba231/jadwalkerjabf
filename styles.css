@@ -805,3 +805,42 @@ select {
     padding: 8px 4px;
   }
 }
+
+/* Penanda Kelebihan Jam Kerja (KJK) - hari ke-3 jatuh di Minggu */
+/* Penanda Kelebihan Jam Kerja (KJK) - hari ke-3 jatuh di Minggu */
+.kjk-mark {
+  font-size: 0.78em;
+  font-weight: 900;
+  margin-left: 1px;
+  vertical-align: super;
+  line-height: 0;
+  color: #fff8d1; /* Emas */
+}
+
+.kjk-cell {
+  color: #fff8d1 !important; /* Font regu jadi emas */
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2.5px #ffd700; /* Border emas */
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.75); /* Agar tetap terbaca jelas di atas warna oranye/biru */
+}
+
+
+.search-kjk-tag {
+  font-size: 0.76rem;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.kjk-note {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #cbd5e1;
+  color: #92400e;
+  font-style: normal;
+  font-weight: 600;
+}
+
